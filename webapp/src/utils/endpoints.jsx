@@ -10,6 +10,8 @@ const endpoints = {
 		verifyToken: "/auth/verifyToken",
 		ping: "/auth/ping",
 		logout: "/auth/logout",
+		impersonate: "/auth/impersonate",
+		impersonateStop: "/auth/impersonate/stop",
 		verifyTokenGeneratePassword: "/auth/verifyTokenGeneratePassword",
 		verifyUser: "/auth/verifyUser",
 		verifyRecoverCode: "/auth/verifyRecoverCode",

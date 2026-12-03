@@ -1,12 +1,14 @@
 import axios from "axios";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Empty, Switch } from "antd";
+import { Empty, Select, Switch } from "antd";
+import dayjs from "dayjs";
 
 import { Context } from "../../utils/context";
 
 import endpoints from "../../utils/endpoints";
 import UserHero from "../../components/app/user/hero";
 import CourseResult from "../../components/app/user/courseResult";
+import CourseHistory from "../../components/courseHistory";
 import { LuAward, LuBookOpen, LuCircleCheck, LuPlay } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { downloadCertificate } from "../../utils/certificate";
@@ -27,6 +29,9 @@ export default function Result() {
   const [openCourse, setOpenCourse] = useState(null);
   // Admin: as mesmas opções do catálogo para esconder expirados / por abrir (a preferência é partilhada com o catálogo)
   const [filters, setFilters] = useState({ hideExpired: false, hideUpcoming: false });
+  // Filtro por ano (do último movimento no curso); começa sempre no ano atual. "all" mostra todos
+  const [year, setYear] = useState(dayjs().year());
+  const [history, setHistory] = useState([]);
   const isAdmin = hasFullAccess(user);
 
   const { t } = useTranslation();
@@ -67,6 +72,7 @@ export default function Result() {
       .get(endpoints.user.readById, { params })
       .then((res) => {
         // console.log("Server response - Courses:", res.data.courses.length, "Progress:", res.data.progress.length);
+        setHistory((res.data.history || []).map((h) => ({ ...h, year: Number(h.year) })));
         if (res.data.user) {
           prepareData(res);
         }
@@ -97,9 +103,11 @@ export default function Result() {
           continue;
         }
 
-        // Validade do curso, como no catálogo: os alunos só veem os cursos dentro das datas; o Admin vê todos, com o estado
+        // Validade do curso: o catálogo só mostra aos alunos os cursos dentro das datas, mas o histórico do aluno mantém os cursos já
+        // terminados em que tem atividade (sem a indicação de expirado). O Admin vê todos, com o estado
         const dateState = courseDateState(course);
-        if (!hasFullAccess(res.data.user) && dateState !== "active") continue;
+        const staff = hasFullAccess(res.data.user);
+        if (!staff && dateState === "upcoming") continue;
 
         let courseModules = res.data.modules.filter(
           (m) => m.id_course === course.id,
@@ -108,6 +116,7 @@ export default function Result() {
         // Always add course, regardless of modules
         aux.course = course;
         aux.dateState = dateState;
+        aux.staffView = staff;
         aux.progress = res.data.progress.filter(
           (p) => p.id_course === course.id,
         );
@@ -193,10 +202,19 @@ export default function Result() {
 
   const expiredCount = coursesData.filter((c) => c.dateState === "expired").length;
   const upcomingCount = coursesData.filter((c) => c.dateState === "upcoming").length;
+  // Ano de um curso: o do último movimento do aluno; sem movimentos (ainda por iniciar), o ano atual
+  const yearOf = (c) => {
+    const last = courseStats(c).lastActivity;
+    // Sem movimentos: um curso já expirado fica no ano em que terminou
+    const end = c.dateState === "expired" ? c.course.settings?.course_access_expiration_dates?.end_date : null;
+    return last ? dayjs(last).year() : end ? dayjs(end).year() : dayjs().year();
+  };
+  const years = [...new Set([dayjs().year(), ...coursesData.map(yearOf)])].sort((a, b) => b - a);
   const visibleCourses = coursesData.filter(
     (c) =>
       !(filters.hideExpired && c.dateState === "expired") &&
-      !(filters.hideUpcoming && c.dateState === "upcoming"),
+      !(filters.hideUpcoming && c.dateState === "upcoming") &&
+      (year === "all" || yearOf(c) === year),
   );
 
   // Contas sobre os cursos listados (respeitam as opções de esconder); reprovado não conta como "em curso"
@@ -237,6 +255,15 @@ export default function Result() {
         <div className="rounded-[16px] bg-white p-3 shadow-[0px_3px_6px_#00000029] sm:p-6 lg:p-8">
           <p className="mb-1! font-ryker text-[20px] font-bold sm:text-[24px]">{t("Results")}</p>
           <p className="mb-5! text-[14px] text-[#8A8D98]">{t("Your progress and tests in each course")}</p>
+          <div className="mb-5 flex items-center gap-2">
+            <Select
+              value={year}
+              onChange={setYear}
+              className="min-w-[120px]"
+              options={[{ value: "all", label: t("All years") }, ...years.map((y) => ({ value: y, label: String(y) }))]}
+            />
+            <CourseHistory rows={history} user={user} />
+          </div>
           {/* Admin: esconder expirados / por abrir, como no catálogo */}
           {isAdmin && (expiredCount > 0 || upcomingCount > 0) && (
             <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">

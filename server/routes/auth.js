@@ -7,8 +7,9 @@ const bcrypt = require("bcryptjs");
 
 var db = require("../utils/database");
 const crypto = require("crypto");
-const { verifyToken, createSession, refreshActivity, passwordFingerprint, createDeviceToken, isTrustedDevice } = require("../utils/token");
-const { IDLE_MINUTES, readSession, setSessionCookie, clearSessionCookie, csrfOk, isIdle } = require("../utils/session");
+const { verifyToken, createSession, createImpersonationToken, refreshActivity, passwordFingerprint, createDeviceToken, isTrustedDevice, SECRET_FIELDS } = require("../utils/token");
+const { IDLE_MINUTES, readSession, setSessionCookie, setAdminCookie, readAdminCookie, clearAdminCookie, clearSessionCookie, csrfOk, isIdle } = require("../utils/session");
+const { tableReady } = require("../utils/audit");
 const { createThrottle } = require("../utils/throttle");
 const email = require("../utils/email");
 const { notifyUser, notifyTeam, appUrl, emailLanguage } = require("../utils/notify");
@@ -17,6 +18,7 @@ const { ipKey } = require("../utils/clientIp");
 const revokedSessions = require("../utils/revokedSessions");
 const { isStrongPassword, PASSWORD_MESSAGE } = require("../utils/passwordPolicy");
 
+const jwt_exp = (token) => require("jsonwebtoken").decode(token).exp;
 const saltRounds = 10;
 
 // Travão a tentativas em massa, por e-mail. Cada fluxo tem os seus limites; o scope é também o "limit" devolvido ao front com o tempo de espera.
@@ -80,9 +82,88 @@ router.post("/verifyToken", async (req, res, next) => {
       const refreshed = await refreshActivity(session.token);
       if (refreshed) setSessionCookie(req, res, refreshed.token, refreshed.expires_at);
     }
-    res.send({ token_valid: true, user: user[0], session: { expires_at: result.token_exp, idle_minutes: IDLE_MINUTES } });
+    // Impersonate: a quem pertence a sessão (o Admin tem de continuar a ser Admin)
+    let impersonator;
+    if (decoded.imp !== undefined) {
+      const admin = (await query("SELECT id, name, id_role, is_deleted FROM user WHERE id = ?", decoded.imp))[0];
+      if (!admin || admin.is_deleted || Number(admin.id_role) !== 1) return res.status(401).send("Invalid Token");
+      impersonator = { id: admin.id, name: admin.name };
+    }
+    res.send({ token_valid: true, user: user[0], session: { expires_at: result.token_exp, idle_minutes: IDLE_MINUTES }, ...(impersonator ? { impersonator } : {}) });
   } catch (err) {
     throw err;
+  }
+});
+
+// Impersonate: um Admin vê a plataforma como um aluno (só leitura, máx. 1 hora). O token do Admin fica num cookie à parte para voltar a ele sem novo login.
+async function auditImpersonation(req, adminId, action, target) {
+  try {
+    if (!(await tableReady())) return;
+    const query = util.promisify(db.query).bind(db);
+    await query("INSERT INTO audit_log SET ?", { id_user: adminId, resource: "user", action, record_id: String(target.id), label: String(target.email || "").slice(0, 200), changes: "{}", route: req.originalUrl.split("?")[0].slice(0, 120), ip: clientIp(req) || null });
+  } catch (err) {
+    console.error("[audit:impersonate]", err.message);
+  }
+}
+const publicUser = (row) => {
+  const out = { ...row };
+  for (const field of SECRET_FIELDS) delete out[field];
+  return out;
+};
+
+router.post("/impersonate", async (req, res, next) => {
+  try {
+    const session = readSession(req);
+    if (!session) return res.status(401).send("Invalid Token");
+    if (!csrfOk(req, session.source)) return res.status(403).send("Invalid request origin");
+    const result = await verifyToken(session.token);
+    if (!result.token_valid) return res.status(401).send("Invalid Token");
+    if (isIdle(result.token_la)) return res.status(401).send({ message: "Session locked due to inactivity", code: "session_idle" });
+    // Só o Admin e nunca de dentro de outra sessão de impersonate
+    if (result.token_decoded.imp !== undefined) return res.status(403).send({ message: "Already viewing as another user" });
+    const query = util.promisify(db.query).bind(db);
+    const admin = (await query("SELECT id, id_role, is_deleted FROM user WHERE id = ?", [result.token_decoded.id]))[0];
+    if (!admin || admin.is_deleted || Number(admin.id_role) !== 1) return res.status(403).send({ message: "Not allowed" });
+    const id = Number(req.body?.data?.id);
+    if (!Number.isInteger(id) || id <= 0 || id === admin.id) return res.status(400).send({ message: "Invalid user" });
+    // Só alunos ativos (nunca outro Admin/Gestor)
+    const target = (await query("SELECT * FROM user WHERE id = ? AND id_role = 2 AND is_deleted = 0", [id]))[0];
+    if (!target) return res.status(404).send({ message: "Student not found" });
+    const token = await createImpersonationToken(target, admin.id);
+    const exp = jwt_exp(token);
+    setAdminCookie(req, res, session.token, result.token_exp);
+    setSessionCookie(req, res, token, exp);
+    await auditImpersonation(req, admin.id, "impersonate", target);
+    res.send({ user: publicUser(target), session: { expires_at: exp, idle_minutes: IDLE_MINUTES } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/impersonate/stop", async (req, res, next) => {
+  try {
+    const session = readSession(req);
+    const adminToken = readAdminCookie(req);
+    if (!session || !adminToken) return res.status(401).send("Invalid Token");
+    if (!csrfOk(req, session.source)) return res.status(403).send("Invalid request origin");
+    const current = await verifyToken(session.token);
+    const original = await verifyToken(adminToken);
+    if (!current.token_valid || current.token_decoded.imp === undefined || !original.token_valid || original.token_decoded.id !== current.token_decoded.imp) {
+      clearAdminCookie(req, res);
+      return res.status(401).send("Invalid Token");
+    }
+    const query = util.promisify(db.query).bind(db);
+    const admin = (await query("SELECT * FROM user WHERE id = ?", [original.token_decoded.id]))[0];
+    if (!admin || admin.is_deleted || Number(admin.id_role) !== 1) return res.status(401).send("Invalid Token");
+    await revokedSessions.revoke(current.token_decoded, session.token, current.token_exp);
+    const refreshed = await refreshActivity(adminToken);
+    if (!refreshed) return res.status(401).send("Invalid Token");
+    setSessionCookie(req, res, refreshed.token, refreshed.expires_at);
+    clearAdminCookie(req, res);
+    await auditImpersonation(req, admin.id, "stopImpersonate", { id: current.token_decoded.id, email: current.token_decoded.email });
+    res.send({ user: publicUser(admin), session: { expires_at: refreshed.expires_at, idle_minutes: IDLE_MINUTES } });
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -113,9 +194,16 @@ router.post("/logout", async (req, res) => {
       const result = await verifyToken(stored.token);
       if (result.token_valid) await revokedSessions.revoke(result.token_decoded, stored.token, result.token_exp);
     }
+    // Terminar sessão a ver como um aluno termina também a do Admin
+    const adminToken = readAdminCookie(req);
+    if (adminToken && stored && csrfOk(req, stored.source)) {
+      const original = await verifyToken(adminToken);
+      if (original.token_valid) await revokedSessions.revoke(original.token_decoded, adminToken, original.token_exp);
+    }
   } catch (err) {
     console.error(err);
   }
+  clearAdminCookie(req, res);
   clearSessionCookie(req, res);
   res.send({ ok: true });
 });

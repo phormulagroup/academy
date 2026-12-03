@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import config from "../../../utils/config";
 import { courseStats } from "../../../utils/userResults";
 import { timeUntil } from "../../../utils/courseStatus";
-import CourseContent from "../../../pages/app/course/content";
+import CourseContent from "../../../pages/app/course/content";
+
 import { progressPercent } from "../../../utils/percent";
 
 // Estado do aluno no curso: aprovado (100%), reprovado (esgotou as tentativas de um teste), em curso ou por iniciar
@@ -17,6 +18,7 @@ const STATUS = {
   failed: { label: "Failed", color: "red" },
   in_progress: { label: "In progress", color: "blue" },
   not_started: { label: "Not started", color: "default" },
+  incomplete: { label: "Incomplete", color: "orange" },
 };
 
 // Borda do cartão como no catálogo: aprovado verde, reprovado vermelho, expirado azul do CTA, por abrir laranja Bial
@@ -45,7 +47,9 @@ export default function CourseResult({ course, onDownloadCertificate, open: open
   const open = openProp ?? openLocal;
   const toggle = () => (onToggle ? onToggle(!open) : setOpenLocal((v) => !v));
   const stats = courseStats(course);
-  const statusKey = stats.status !== "completed" && course.isFailed ? "failed" : stats.status;
+  let statusKey = stats.status !== "completed" && course.isFailed ? "failed" : stats.status;
+  // Curso já expirado em que o aluno começou e não acabou
+  if (statusKey === "in_progress" && course.dateState === "expired") statusKey = "incomplete";
   const status = STATUS[statusKey];
   const isCompleted = statusKey === "completed";
   const date = (value) => (value ? dayjs(value).format("DD/MM/YYYY") : "-");
@@ -95,10 +99,12 @@ export default function CourseResult({ course, onDownloadCertificate, open: open
                   </span>
                 </span>
               )}
-              <span className="course-card-admin-only course-card-admin-only-inline">
-                <PiShieldCheck className="shrink-0" />
-                <span>{t("Only visible to administrators")}</span>
-              </span>
+              {course.staffView && (
+                <span className="course-card-admin-only course-card-admin-only-inline">
+                  <PiShieldCheck className="shrink-0" />
+                  <span>{t("Only visible to administrators")}</span>
+                </span>
+              )}
             </div>
           )}
           <p className="mb-2! text-[12px] text-[#707070]">{stats.lastActivity && statusKey !== "not_started" ? `${t("Last activity at")} ${dayjs(stats.lastActivity).format("DD/MM/YYYY HH:mm")}` : t("Not started")}</p>

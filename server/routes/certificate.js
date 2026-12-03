@@ -101,7 +101,24 @@ router.post("/preview", requirePermission("certificate", "read"), (req, res) => 
 // `id_user` é o aluno (por omissão, quem pede); o de outra pessoa exige poder ver utilizadores (a equipa, nos resultados de um aluno).
 router.post("/generate", async (req, res) => {
   try {
-    const { id_course, id_user } = req.body.data || {};
+    const { id_course, id_user, id_history } = req.body.data || {};
+    // Certificado de um registo do histórico (anos anteriores): o nome, o curso e a data vêm do registo; só se emite se passou
+    if (id_history !== undefined && id_history !== null) {
+      const query = util.promisify(db.query).bind(db);
+      const [row] = await query(
+        "SELECT h.id_user, h.passed, h.course_name, h.id_course_certificate, DATE_FORMAT(h.completed_at, '%Y-%m-%d %H:%i') AS completed_at, user.name AS user_name " +
+          "FROM course_history h INNER JOIN user ON user.id = h.id_user WHERE h.id = ? AND h.is_deleted = 0 AND user.is_deleted = 0",
+        [toId(id_history)],
+      );
+      if (!row) return res.status(404).send({ message: "Not found" });
+      if (row.id_user !== req.user.id && !(await hasPermission(req.user, "user", "read"))) return denied(res);
+      if (!row.passed || !row.completed_at) return res.status(403).send({ message: "The course was not completed" });
+      const [template] = row.id_course_certificate ? await query("SELECT * FROM course_certificate WHERE id = ?", [row.id_course_certificate]) : [];
+      if (!template) return res.status(404).send({ message: "This course has no certificate" });
+      const doc = buildCertificate(res, template, { name: row.user_name, course: row.course_name, date: row.completed_at });
+      if (doc) sendPdf(res, doc, `${row.course_name}-${String(row.user_name).replace(/\s+/g, "-")}.pdf`, "attachment");
+      return;
+    }
     const courseId = toId(id_course);
     const userId = id_user === undefined || id_user === null ? req.user.id : toId(id_user);
     if (userId !== req.user.id && !(await hasPermission(req.user, "user", "read"))) return denied(res);

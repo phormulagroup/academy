@@ -19,6 +19,7 @@ import useMenuBadges from "./useMenuBadges";
 import useSessionGuard from "./useSessionGuard";
 import useUpdates from "./useUpdates";
 import { sanitizeHtml } from "./sanitizeHtml";
+import ImpersonationBanner from "../components/impersonationBanner";
 
 export const Context = createContext();
 
@@ -32,6 +33,7 @@ const ContextProvider = ({ children }) => {
 	const [isLoading, setIsLoading] = useState(true);
 	const [isLoadingLanguage, setIsLoadingLanguage] = useState(false);
 	const [user, setUser] = useState({});
+	const [impersonator, setImpersonator] = useState(null); // Admin que está a ver a plataforma como este utilizador (só leitura)
 	const [roles, setRoles] = useState([]);
 	const [permissions, setPermissions] = useState([]); // permissões da função do utilizador (o Admin tem sempre tudo)
 	// De quem são as permissões carregadas: até chegarem não se sabe se uma conta (ex.: Gestor) é da equipa
@@ -74,7 +76,7 @@ const ContextProvider = ({ children }) => {
 
 	// Quem tem acesso ao backoffice (Admin ou alguma secção): é a ele que se pedem os sinais do menu
 	const isStaff = hasFullAccess(user) || permissions.some((p) => p.can_read);
-	const { menuBadges, refreshMenuBadges } = useMenuBadges({ userId: user.id, isStaff });
+	const { menuBadges, refreshMenuBadges } = useMenuBadges({ userId: user.id, isStaff, languageId: selectedLanguage?.id });
 
 	// Aviso de notificação nova ou de atividade num ticket: cartão com o sino da marca; clicar leva à página respetiva (`to`)
 	function showToast(title, description, to) {
@@ -130,6 +132,7 @@ const ContextProvider = ({ children }) => {
 		setIsIdleLocked(false);
 		setIsLoggedIn(false);
 		setUser({});
+		setImpersonator(null);
 		setPermissions([]);
 		setPermissionsUserId(null);
 	}
@@ -168,6 +171,7 @@ const ContextProvider = ({ children }) => {
 					setIsLoggedIn(true);
 					setIsIdleLocked(true);
 				} else {
+					setImpersonator(res.data.impersonator || null);
 					await login({ user: res.data.user, session: res.data.session });
 					getNotifications(res.data.user);
 					getTickets();
@@ -388,6 +392,7 @@ const ContextProvider = ({ children }) => {
 			</Helmet>
 			{contextNotificationHolder}
 			{children}
+			{impersonator && <ImpersonationBanner user={user} />}
 		</Context.Provider>
 	);
 };

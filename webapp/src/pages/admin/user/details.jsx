@@ -15,6 +15,7 @@ import {
 import dayjs from "dayjs";
 import {
   LuAward,
+  LuEye,
   LuBookOpen,
   LuCircleCheck,
   LuLock,
@@ -43,6 +44,7 @@ import {
 import { ADMIN_ROLE_ID, USER_ROLE_ID, hasFullAccess } from "../../../utils/roles";
 import UserAvatarEditor from "../../../components/userAvatarEditor";
 import CourseResult from "../../../components/admin/user/courseResult";
+import CourseHistory from "../../../components/courseHistory";
 import {
   emailFieldProps,
   emailRule,
@@ -119,6 +121,9 @@ export default function UserDetails() {
   const [view, setView] = useState("results");
   const [courseSearch, setCourseSearch] = useState("");
   const [openCourse, setOpenCourse] = useState(null);
+  // Filtro por ano (do último movimento no curso); começa sempre no ano atual. "all" mostra todos
+  const [year, setYear] = useState(dayjs().year());
+  const [history, setHistory] = useState([]);
 
   // Exemplos de Nome e Apelido no idioma atual
   const placeholders = namePlaceholders(i18n.language);
@@ -137,6 +142,7 @@ export default function UserDetails() {
       })
       .then((res) => {
         setData(res.data.user ?? {});
+        setHistory((res.data.history || []).map((h) => ({ ...h, year: Number(h.year) })));
         if (res.data.user) {
           setCountries(
             languages
@@ -291,12 +297,43 @@ export default function UserDetails() {
   }
 
   // O certificado é do aluno (nome dele), não de quem está a ver a página
+  // Admin: ver a plataforma como este aluno (só leitura, 1 hora); a página recarrega já na área do aluno
+  const canImpersonate = !isProfile && !isOwnAccount && Number(user.id_role) === ADMIN_ROLE_ID && Number(data.id_role) === USER_ROLE_ID && !data.is_deleted;
+  const [isImpersonating, setIsImpersonating] = useState(false);
+  const startImpersonation = async () => {
+    setIsImpersonating(true);
+    try {
+      await axios.post(endpoints.auth.impersonate, { data: { id: data.id } });
+      window.location.assign(`/${i18n.language}/result`);
+    } catch (err) {
+      setIsImpersonating(false);
+      toastApi?.error(err.response?.data?.message || t("Something went wrong, please try again"));
+    }
+  };
+
   const handleDownloadCertificate = (course, progress) =>
     downloadCertificate(course, progress, data);
 
   // Números do topo iguais aos do perfil do aluno (a lista já só tem os cursos que ele vê)
+  // Ano de um curso: o do último movimento do aluno; sem movimentos (ainda por iniciar), o ano atual
+  const yearOf = (c) => {
+    const last = c.progress.reduce(
+      (max, p) => Math.max(max, new Date(p.created_at).getTime() || 0),
+      0,
+    );
+    return last ? dayjs(last).year() : dayjs().year();
+  };
+  const years = useMemo(
+    () => [...new Set([dayjs().year(), ...courseData.map(yearOf)])].sort((a, b) => b - a),
+    [courseData],
+  );
+  const yearCourses = useMemo(
+    () => courseData.filter((c) => year === "all" || yearOf(c) === year),
+    [courseData, year],
+  );
+
   const summary = useMemo(() => {
-    const counted = courseData;
+    const counted = yearCourses;
     const stats = counted.map(courseStats);
     return {
       courses: counted.length,
@@ -306,7 +343,7 @@ export default function UserDetails() {
       completed: stats.filter((s) => s.status === "completed").length,
       certificates: stats.filter((s) => s.hasCertificate).length,
     };
-  }, [courseData]);
+  }, [yearCourses]);
 
   // Cursos por ordem da última atividade do aluno (os mais recentes primeiro; sem atividade, no fim por nome) e filtrados pela pesquisa
   const visibleCourses = useMemo(() => {
@@ -316,7 +353,7 @@ export default function UserDetails() {
         (max, p) => Math.max(max, new Date(p.created_at).getTime() || 0),
         0,
       );
-    return courseData
+    return yearCourses
       .filter(
         (c) =>
           !term ||
@@ -331,7 +368,7 @@ export default function UserDetails() {
           (a.c.course.name || "").localeCompare(b.c.course.name || ""),
       )
       .map((x) => x.c);
-  }, [courseData, courseSearch]);
+  }, [yearCourses, courseSearch]);
 
   const statusTag = STATUS_TAGS[data.status];
   const loadingUser = isLoading && !data.id;
@@ -422,6 +459,12 @@ export default function UserDetails() {
             </div>
           </div>
         )}
+        <div className="flex flex-wrap items-center gap-3">
+        {canImpersonate && (
+          <Button icon={<LuEye />} loading={isImpersonating} onClick={startImpersonation}>
+            {t("View as this user")}
+          </Button>
+        )}
         <div className="flex rounded-[12px] bg-[#F2F3F5] p-1">
           {[
             { value: "results", label: t("Results"), icon: <LuBookOpen /> },
@@ -436,6 +479,7 @@ export default function UserDetails() {
               {item.label}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -477,16 +521,28 @@ export default function UserDetails() {
                   : t("Progress and tests of this student in each course")}
               </p>
             </div>
-            {courseData.length > 1 && (
-              <Input
-                allowClear
-                className="w-full sm:w-72"
-                prefix={<LuSearch className="text-[#8A8D98]" />}
-                placeholder={t("Search course...")}
-                value={courseSearch}
-                onChange={(e) => setCourseSearch(e.target.value)}
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+              <Select
+                value={year}
+                onChange={setYear}
+                className="min-w-[120px]"
+                options={[
+                  { value: "all", label: t("All years") },
+                  ...years.map((y) => ({ value: y, label: String(y) })),
+                ]}
               />
-            )}
+              {courseData.length > 1 && (
+                <Input
+                  allowClear
+                  className="w-full sm:w-72"
+                  prefix={<LuSearch className="text-[#8A8D98]" />}
+                  placeholder={t("Search course...")}
+                  value={courseSearch}
+                  onChange={(e) => setCourseSearch(e.target.value)}
+                />
+              )}
+              <CourseHistory rows={history} user={data} />
+            </div>
           </div>
           {isLoading && courseData.length === 0 ? (
             <Skeleton active paragraph={{ rows: 6 }} />

@@ -89,3 +89,18 @@ test("token com assinatura inválida: 401", async () => {
   const forged = jwt.sign({ id: 7 }, "outro-segredo-outro-segredo-outro-segredo-12", { algorithm: "HS256" });
   assert.equal((await run(cookieReq(forged))).res.statusCode, 401);
 });
+
+test("impersonate: o Admin vê como o aluno em só leitura; sem ser Admin a sessão é recusada", async () => {
+  const token = await require("../utils/token").createImpersonationToken(person, 7);
+  const post = { method: "POST", headers: { "x-requested-with": CSRF_HEADER_VALUE } };
+  // (a base de dados de teste devolve a mesma linha para o aluno e para o Admin)
+  userRow = { ...row, id_role: 1 };
+  const read = fakeReq({ headers: { cookie: `${COOKIE_NAME}=${token}` }, method: "GET" });
+  assert.equal((await run(read)).nextCalled, true);
+  assert.equal(read.impersonator, 7);
+  const write = await run(cookieReq(token, post));
+  assert.equal(write.res.statusCode, 403);
+  assert.equal(write.nextCalled, false);
+  userRow = { ...row, id_role: 3 };
+  assert.equal((await run(cookieReq(token))).res.statusCode, 401);
+});

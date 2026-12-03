@@ -222,9 +222,11 @@ export default function Main() {
           ? JSON.parse(obj.activity[i].meta_data)
           : null;
         if (testData) {
-          obj.activity[i].percentage =
-            (testData.items.filter((r) => r.is_correct).length * 100) /
-            testData.items.length;
+          const answers = testData.items || [];
+          // Testes importados do WordPress não têm respostas por pergunta (items vazio): usa a % original (meta_data.legacy)
+          obj.activity[i].percentage = answers.length
+            ? (answers.filter((r) => r.is_correct).length * 100) / answers.length
+            : Number(testData.legacy?.percentage) || 0;
           obj.activity[i].time = testData.time;
           auxBestStudents.push(obj.activity[i]);
         }

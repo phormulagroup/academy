@@ -54,7 +54,7 @@ router.get("/read", requireStaff(), async (req, res) => {
           "FROM course_user_activity cua LEFT JOIN course ON course.id = cua.id_course " +
           "LEFT JOIN course_module ON cua.id_course_module = course_module.id LEFT JOIN course_topic ON cua.id_course_topic = course_topic.id " +
           "LEFT JOIN course_test ON cua.id_course_test = course_test.id LEFT JOIN user ON user.id = cua.id_user " +
-          "WHERE course.id_lang = ? AND course.is_deleted = 0 AND (course_module.is_deleted = 0 OR cua.id_course_module IS NULL) " +
+          "WHERE course.id_lang = ? AND course.is_deleted = 0 AND cua.activity_type <> 'legacy_test' AND (course_module.is_deleted = 0 OR cua.id_course_module IS NULL) " +
           "AND (course_topic.is_deleted = 0 OR cua.id_course_topic IS NULL) " +
           `AND (course_test.is_deleted = 0 OR cua.id_course_test IS NULL)${activityRange.sql} ORDER BY cua.created_at DESC`,
         [lang, ...activityRange.params],
@@ -80,7 +80,9 @@ router.get("/badges", requireStaff(), async (req, res) => {
   try {
     if (await hasPermission(req.user, "user", "read")) {
       // Contas pendentes (ficam inativas, is_deleted = 1, até serem aprovadas)
-      const [row] = await query("SELECT COUNT(*) AS n FROM user WHERE status = 'pending'");
+      // Só do idioma selecionado (a lista de utilizadores também filtra por idioma)
+      const lang = Number(req.query.id_lang);
+      const [row] = lang ? await query("SELECT COUNT(*) AS n FROM user WHERE status = 'pending' AND id_lang = ?", [lang]) : await query("SELECT COUNT(*) AS n FROM user WHERE status = 'pending'");
       out.users = Number(row.n);
     }
     if (await hasPermission(req.user, "form_submission", "read")) {

@@ -2,6 +2,8 @@
 // O cookie leva o mesmo JWT de sempre; o cabeçalho Authorization continua a ser aceite (ferramentas e a troca de sessões antigas).
 
 const COOKIE_NAME = "academy_session";
+// Sessão original do Admin enquanto vê a plataforma como um aluno (impersonate): fica à parte para voltar a ela sem nova autenticação
+const ADMIN_COOKIE_NAME = "academy_admin_session";
 
 // Inatividade máxima (IDLE_MINUTES, por omissão 30): sem atividade da pessoa durante este tempo a API recusa a sessão (401 session_idle) e a
 // webapp pede a palavra-passe. A margem cobre o atraso entre o último sinal de atividade e o seguinte.
@@ -49,6 +51,18 @@ function setSessionCookie(req, res, token, expiresAtSeconds) {
   res.cookie(COOKIE_NAME, token, cookieOptions(req, expiresAtSeconds));
 }
 
+function setAdminCookie(req, res, token, expiresAtSeconds) {
+  res.cookie(ADMIN_COOKIE_NAME, token, cookieOptions(req, expiresAtSeconds));
+}
+
+function readAdminCookie(req) {
+  return parseCookies(req.headers.cookie)[ADMIN_COOKIE_NAME] || null;
+}
+
+function clearAdminCookie(req, res) {
+  res.clearCookie(ADMIN_COOKIE_NAME, { httpOnly: true, sameSite: "lax", secure: !!req.secure, path: prefix || "/" });
+}
+
 function clearSessionCookie(req, res) {
   res.clearCookie(COOKIE_NAME, { httpOnly: true, sameSite: "lax", secure: !!req.secure, path: prefix || "/" });
 }
@@ -74,6 +88,9 @@ module.exports = {
   parseCookies,
   readSession,
   setSessionCookie,
+  setAdminCookie,
+  readAdminCookie,
+  clearAdminCookie,
   clearSessionCookie,
   csrfOk,
   isIdle,

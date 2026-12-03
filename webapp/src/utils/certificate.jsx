@@ -49,3 +49,13 @@ export const downloadCertificate = (item, progress, user) => {
       toastRef.current.error(await errorMessage(err));
     });
 };
+
+/** Certificado de um curso de anos anteriores (linha de course_history): o servidor valida o dono e a aprovação. */
+export const downloadHistoryCertificate = (row, user) =>
+  axios
+    .post(endpoints.course_certificate.generate, { data: { id_history: row.id } }, { responseType: "blob" })
+    .then((res) => saveBlob(res.data, `${row.course_name}-${user.name.replace(/\s+/g, "-")}.pdf`))
+    .catch(async (err) => {
+      console.log(err);
+      toastRef.current.error(await errorMessage(err));
+    });

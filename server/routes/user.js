@@ -167,7 +167,18 @@ router.get("/readById", async (req, res) => {
 			let tests = visibleTests(rows[3], user);
 			let progress = rows[4];
 
-			res.send({ user: userRow[0], courses, modules, topics, tests, progress });
+			// Histórico de anos anteriores (course_history): só do próprio utilizador dos resultados, de todos os idiomas. Sem a tabela, vazio
+			let history = [];
+			try {
+				history = await query(
+					"SELECT id, id_lang, id_course_certificate, course_name, test_title, year, score, total, percentage, passed, attempts, completed_at FROM course_history WHERE id_user = ? AND is_deleted = 0 ORDER BY year DESC, completed_at DESC, id DESC",
+					[user.id],
+				);
+			} catch (err) {
+				if (err.code !== "ER_NO_SUCH_TABLE") throw err;
+			}
+
+			res.send({ user: userRow[0], courses, modules, topics, tests, progress, history });
 		} else {
 			res.send({ user: userRow[0] });
 		}

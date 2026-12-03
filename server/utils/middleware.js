@@ -28,6 +28,15 @@ const middleware = async (req, res, next) => {
     if (!row || row.is_deleted) return res.status(401).send("Invalid Token");
     if (result.token_decoded.pv !== undefined && result.token_decoded.pv !== passwordFingerprint(row.password)) return res.status(401).send("Invalid Token");
 
+    // Impersonate (Admin a ver como um aluno): o Admin tem de continuar a existir e a ser Admin, e a sessão é só de leitura
+    const impersonator = result.token_decoded.imp;
+    if (impersonator !== undefined) {
+      const admin = await cached("user", impersonator, async () => (await query("SELECT id, id_role, id_lang, country, is_deleted, password FROM user WHERE id = ?", [impersonator]))[0] ?? null);
+      if (!admin || admin.is_deleted || Number(admin.id_role) !== 1) return res.status(401).send("Invalid Token");
+      if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) return res.status(403).send({ message: "Read-only while viewing as another user", code: "impersonation_readonly" });
+      req.impersonator = admin.id;
+    }
+
     req.user = { id: row.id, id_role: row.id_role, id_lang: row.id_lang, country: row.country };
     return next();
   } catch (err) {

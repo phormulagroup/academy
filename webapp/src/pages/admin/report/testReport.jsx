@@ -104,15 +104,17 @@ function studentResult(test, tries) {
     .map((a, i) => {
       const meta = parseJson(a.meta_data, {});
       const items = Array.isArray(meta.items) ? meta.items : [];
-      const correct = items.filter((q) => q.is_correct).length;
+      // Testes importados do WordPress: sem respostas por pergunta, mas com a nota original em meta.legacy
+      const legacy = !items.length && meta.legacy ? meta.legacy : null;
+      const correct = legacy ? Number(legacy.score) || 0 : items.filter((q) => q.is_correct).length;
       return {
         key: a.id,
         number: i + 1,
         created_at: a.created_at,
         items,
         correct,
-        total: items.length,
-        percent: items.length ? (correct * 100) / items.length : 0,
+        total: legacy ? Number(legacy.count) || 0 : items.length,
+        percent: legacy ? Number(legacy.percentage) || 0 : items.length ? (correct * 100) / items.length : 0,
         passed: a.is_completed === 1,
         // Concluído pelo Admin: sem tempo de resposta (não foi feito pelo aluno)
         seconds: meta.completed_by_admin ? null : Number(meta.time) || 0,

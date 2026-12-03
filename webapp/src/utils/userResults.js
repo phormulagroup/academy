@@ -78,7 +78,15 @@ export function testResult(c, test) {
       const meta = parseJson(p.meta_data, {});
       const answers = meta?.items ?? [];
       // Concluído pelo Admin: sem tempo de resposta (não foi feito pelo aluno)
-      return { ...p, seconds: meta?.completed_by_admin ? null : (meta?.time ?? null), items: answers, correct: answers.filter((a) => a.is_correct).length, totalAnswers: answers.length };
+      // Importado do WordPress: sem respostas por pergunta, mas com a nota original em meta.legacy
+      const legacy = !answers.length && meta?.legacy ? meta.legacy : null;
+      return {
+        ...p,
+        seconds: meta?.completed_by_admin ? null : (meta?.time ?? null),
+        items: answers,
+        correct: legacy ? Number(legacy.score) || 0 : answers.filter((a) => a.is_correct).length,
+        totalAnswers: legacy ? Number(legacy.count) || 0 : answers.length,
+      };
     }),
     maxTries,
     questions: questionCount,

@@ -15,6 +15,9 @@ const SECRET_FIELDS = ["password", "recover_code", "recover_code_expires", "gene
 // sessão deixada aberta de um dia para o outro termina. A webapp lê o `exp` do token e também sai sozinha (ver utils/context.jsx).
 const SESSION_HOURS = Math.min(24 * 30, Math.max(1, Number(process.env.SESSION_HOURS) || 12));
 
+// Duração máxima de uma sessão de impersonate
+const IMPERSONATION_MINUTES = 60;
+
 // Impressão digital da password atual: muda quando a password muda, por isso um token antigo deixa de valer, sem levar o hash no token
 const passwordFingerprint = (hash) => crypto.createHmac("sha256", privateKey).update(String(hash || "")).digest("hex").slice(0, 24);
 
@@ -77,6 +80,17 @@ module.exports = {
       jwt.sign(payload, privateKey, { algorithm: "HS256" }, (err, signed) => {
         if (err) return reject(err);
         resolve({ token: signed, expires_at: result.token_exp });
+      });
+    });
+  },
+
+  // Impersonate: sessão curta de um aluno aberta por um Admin (imp = id do Admin). Só leitura (ver utils/middleware.js) e não se renova para além do prazo
+  createImpersonationToken: function (user, adminId) {
+    const payload = { id: user.id, name: user.name, email: user.email, id_role: user.id_role, id_lang: user.id_lang, pv: passwordFingerprint(user.password), la: Math.floor(Date.now() / 1000), jti: crypto.randomUUID(), imp: adminId };
+    return new Promise((resolve, reject) => {
+      jwt.sign(payload, privateKey, { expiresIn: `${IMPERSONATION_MINUTES}m`, algorithm: "HS256" }, (err, token) => {
+        if (err) return reject(err);
+        resolve(token);
       });
     });
   },
