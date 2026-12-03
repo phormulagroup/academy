@@ -2,9 +2,9 @@
 // Importa utilizadores e histórico (inscrição, conclusão/certificado, testes) do dump WordPress/LearnDash (BD temporária local `wp_import`)
 // para a BD do eLearning. SÓ faz INSERT SQL: não usa o módulo de e-mail nem as rotas, por isso NÃO envia e-mails.
 //
-//   node scripts/import-wp-history.js --target=local              ensaio na BD local (academy_local): corre tudo e desfaz (rollback)
-//   node scripts/import-wp-history.js --target=local --apply      grava na BD local
-//   node scripts/import-wp-history.js --target=staging --apply    grava na staging (.env.staging); sem --apply recusa
+//   node scripts/wp-import/import-wp-history.js --target=local              ensaio na BD local (academy_local): corre tudo e desfaz (rollback)
+//   node scripts/wp-import/import-wp-history.js --target=local --apply      grava na BD local
+//   node scripts/wp-import/import-wp-history.js --target=staging --apply    grava na staging (.env.staging); sem --apply recusa
 //
 // Idempotente: utilizadores já existentes (pelo e-mail) não são alterados; um par (utilizador, curso) que já tenha atividade não é tocado.
 const path = require("path");

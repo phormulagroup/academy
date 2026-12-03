@@ -2,7 +2,7 @@
 // 1) NEUFIL ES (curso 63): o teste passa a ser o do WP ("Octubre 2026", 20 perguntas) em vez do de 10 perguntas criado à mão.
 // 2) Os 7 cursos "Teste Especial" do WP (1 por produto, só para 1 pessoa) passam a cursos próprios, clonados do curso PT do produto (módulos e tópicos), com o teste
 //    especial do WP, restritos à pessoa indicada (settings.restrict_to_users + course_user_access) e com a atividade importada.
-// Só BD (sem e-mails).   node scripts/wp-neufil-and-special-courses.js --target=local|staging [--apply]
+// Só BD (sem e-mails).   node scripts/wp-import/wp-neufil-and-special-courses.js --target=local|staging [--apply]
 const path = require("path");
 const mysql = require("mysql2/promise");
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1];

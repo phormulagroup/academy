@@ -2,7 +2,7 @@
 // Corrige as tentativas de teste importadas do WP (import-wp-history.js). No WP o curso era sempre o mesmo e o TESTE mudava de ano para ano;
 // no eLearning cada curso tem 1 teste (a edição atual). Só as tentativas do quiz WP com o MESMO título do teste atual ficam nesse teste;
 // as das edições antigas passam a activity_type = 'legacy_test' (sem teste associado), para não contarem como tentativas do teste atual.
-//   node scripts/fix-wp-legacy-tests.js --target=local|staging [--apply]     (sem --apply: ensaio com rollback; staging só com --apply)
+//   node scripts/wp-import/fix-wp-legacy-tests.js --target=local|staging [--apply]     (sem --apply: ensaio com rollback; staging só com --apply)
 const path = require("path");
 const mysql = require("mysql2/promise");
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1];

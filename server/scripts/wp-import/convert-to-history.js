@@ -3,7 +3,7 @@
 // e apaga a atividade respetiva. Os cursos de edição (id > 86) que ficam sem atividade são apagados (is_deleted = 1, com os módulos e testes).
 // Regra por par (aluno, curso): o ano é o da conclusão ou, sem conclusão, o da última atividade. Ano anterior ao atual → histórico; um par com qualquer
 // atividade do ano atual fica como está. Só BD (sem e-mails).
-//   node scripts/convert-to-history.js --target=local|staging [--apply]     (sem --apply: ensaio com rollback; staging só com --apply)
+//   node scripts/wp-import/convert-to-history.js --target=local|staging [--apply]     (sem --apply: ensaio com rollback; staging só com --apply)
 const path = require("path");
 const fs = require("fs");
 const mysql = require("mysql2/promise");
