@@ -3,6 +3,7 @@
 const path = require("path");
 const { readSession, csrfOk } = require("./session");
 const { verifyToken } = require("./token");
+const { authUser, canOpenFile } = require("./countryAccess");
 
 // SVG fica de fora de propósito: pode conter scripts
 const PUBLIC_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"]);
@@ -25,6 +26,16 @@ const mediaAccess = async (req, res, next) => {
     if (!session || !csrfOk(req, session.source)) return res.status(401).send("Login required");
     const result = await verifyToken(session.token);
     if (!result.token_valid) return res.status(401).send("Login required");
+    // Ficheiros de documentos, downloads e materiais de outro país: só abrem a quem o país da conta permite
+    const person = await authUser(result.token_decoded.id);
+    if (!person || person.is_deleted) return res.status(401).send("Login required");
+    let name = String(req.path || "");
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      return res.status(400).send("Bad request");
+    }
+    if (!(await canOpenFile(person, name))) return res.status(403).send("You do not have access to this file");
     res.setHeader("Cache-Control", "private, no-cache");
     return next();
   } catch (err) {

@@ -18,6 +18,8 @@ const APPLY = process.argv.includes("--apply");
 if (!["local", "staging"].includes(TARGET)) throw new Error("Use --target=local ou --target=staging");
 if (TARGET === "staging" && !APPLY) throw new Error("Na staging só com --apply (faça o ensaio na BD local).");
 
+// Países do WP escritos de forma diferente das listas da app (language.country): normalizam-se ao importar
+const COUNTRY_NAMES = { "Republica Dominicana": "Dominican Republic", Moldavia: "Moldova", UAE: "United Arab Emirates", "Côte d'Ivoire": "Ivory Coast", Congo: "Republic of the Congo" };
 const SRC = { host: "127.0.0.1", port: 3307, user: "root", database: "wp_import", timezone: "Z", dateStrings: true, jsonStrings: true };
 function targetConfig() {
   if (TARGET === "local") return { host: "127.0.0.1", port: 3307, user: "root", database: "academy_local", timezone: "Z", dateStrings: true, jsonStrings: true };
@@ -72,7 +74,7 @@ const dt = (unix) => (unix ? new Date(Number(unix) * 1000).toISOString().slice(0
       const password = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10); // inutilizável: a pessoa define uma nova via "recuperar"
       const [res] = await dst.query(
         "INSERT INTO user (name, email, password, country, birth_date, academic_background, status, id_role, id_lang, is_deleted, created_at) VALUES (?,?,?,?,?,?,?,2,?,?,?)",
-        [latin1(name), email, password, m.country || null, birth, ACADEMIC[(m.academicBack || "").toLowerCase()] || null, status, lang, deleted, u.user_registered],
+        [latin1(name), email, password, COUNTRY_NAMES[m.country] || m.country || null, birth, ACADEMIC[(m.academicBack || "").toLowerCase()] || null, status, lang, deleted, u.user_registered],
       );
       userMap.set(u.ID, res.insertId);
       byEmail.set(email.toLowerCase(), res.insertId);

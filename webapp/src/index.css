@@ -2787,6 +2787,12 @@ body:has(.admin-layout) .ant-drawer-close:hover {
 }
 /* ===== fim: eLearning - estado do curso ===== */
 
+/* A barra de scroll da página ocupa sempre o seu espaço: ao abrir/fechar uma gaveta ou janela o antd esconde-a e volta a mostrá-la, e sem isto os
+toasts centrados deslizavam uns pixels para o lado */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Toasts (toastApi, ver utils/notify.js): cartões da plataforma, com a barra lateral e a barra de progresso na cor do tipo
 (sucesso, erro, aviso; a informação usa o azul da marca), o título em Ryker azul-Bial e a sombra da marca. Cada cor vem da
 variável --toast-color do tipo. Os seletores da barra de progresso ficam em regras SEPARADAS porque um browser que não

@@ -11,6 +11,7 @@ const { read } = require("fs");
 const { notifyUser, emailLanguage } = require("../utils/notify");
 const { approvedResult, gradeAttempt } = require("../utils/testResult");
 const { courseSettings, visibleCourses, visibleTests } = require("../utils/courseAccess");
+const { visibleMaterials } = require("../utils/countryAccess");
 const { testState } = require("../utils/testSchedule");
 const { defaultTestSettings, courseLanguageCode, settingsForLanguage } = require("../utils/testDefaults");
 const { hasCompletedTopic, parseVideoProgress, saveVideoProgress, readVideoProgress, clearVideoProgress } = require("../utils/videoProgress");
@@ -205,6 +206,8 @@ router.get("/readBySlug", async (req, res) => {
 		}
 		// Testes com limite de países: só os do país do utilizador
 		rows[3] = visibleTests(rows[3], req.user);
+		// Materiais de outros países não chegam ao aluno
+		rows[0] = rows[0].map((c) => (c.material ? { ...c, material: JSON.stringify(visibleMaterials(c, req.user)) } : c));
 
 		// Posição em que o aluno ficou em cada vídeo (para retomar): só dos cursos que este pedido devolve
 		const videoProgress = await readVideoProgress(query, req.user.id, courses.map((c) => c.id));

@@ -7,12 +7,14 @@ var slugify = require("slugify");
 var db = require("../utils/database");
 const { toId, setClause, columnList, multi } = require("../utils/sql");
 const { requirePermission } = require("../utils/permissions");
+const { filterRows } = require("../utils/countryAccess");
 
 router.get("/read", async (req, res) => {
 	const query = util.promisify(db.query).bind(db);
 	try {
 		const rows = await query("SELECT * FROM download WHERE is_deleted = 0");
-		res.send(rows);
+		// Só os downloads do país do utilizador (a equipa que gere downloads vê todos)
+		res.send(await filterRows(rows, req.user, "download"));
 	} catch (e) {
 		throw e;
 	}
@@ -29,7 +31,9 @@ router.get("/readByLang", async (req, res) => {
 				`SELECT * FROM download_item WHERE is_deleted = 0 AND id_download IN (SELECT id FROM download WHERE id_lang = ?${downloadFilter})`,
 			[req.query.id_lang, req.query.id_lang],
 		);
-		res.send(rows);
+		const downloads = await filterRows(rows[0], req.user, "download");
+		const ids = new Set(downloads.map((d) => d.id));
+		res.send([downloads, rows[1].filter((i) => ids.has(i.id_download))]);
 	} catch (e) {
 		throw e;
 	}
@@ -43,7 +47,9 @@ router.get("/readBySlug", async (req, res) => {
 				"SELECT * FROM download_item WHERE is_deleted = 0 AND id_download IN (SELECT id FROM download WHERE slug = ? AND id_lang = ? AND is_deleted = 0)",
 			[req.query.slug, req.query.id_lang, req.query.slug, req.query.id_lang],
 		);
-		res.send({ download: rows[0][0], items: rows[1] });
+		const [download] = await filterRows(rows[0], req.user, "download");
+		// Download de outro país: responde como se não existisse
+		res.send(download ? { download, items: rows[1] } : { download: undefined, items: [] });
 	} catch (e) {
 		throw e;
 	}

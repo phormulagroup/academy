@@ -11,12 +11,14 @@ const { MEDIA_DIR } = require("../utils/paths");
 var db = require("../utils/database");
 const { toId, setClause, columnList } = require("../utils/sql");
 const { requirePermission } = require("../utils/permissions");
+const { filterRows, canOpenFile } = require("../utils/countryAccess");
 
 router.get("/read", async (req, res) => {
 	const query = util.promisify(db.query).bind(db);
 	try {
 		const rows = await query("SELECT * FROM document WHERE is_deleted = 0 ORDER BY id_lang ASC, position ASC, id ASC");
-		res.send(rows);
+		// Só os documentos do país do utilizador (a equipa que gere documentos vê todos)
+		res.send(await filterRows(rows, req.user, "document"));
 	} catch (e) {
 		throw e;
 	}
@@ -28,7 +30,7 @@ router.get("/readByLang", async (req, res) => {
 		// A app só vê documentos ativos; o backoffice pede também os inativos (include_deleted=1) para os mostrar como "Inativo"
 		const includeDeleted = req.query.include_deleted === "1";
 		const rows = await query(`SELECT * FROM document WHERE id_lang = ?${includeDeleted ? "" : " AND is_deleted = 0"} ORDER BY position ASC, id ASC`, [req.query.id_lang]);
-		res.send(rows);
+		res.send(await filterRows(rows, req.user, "document"));
 	} catch (e) {
 		throw e;
 	}
@@ -38,7 +40,7 @@ router.get("/readBySlug", async (req, res) => {
 	const query = util.promisify(db.query).bind(db);
 	try {
 		const rows = await query("SELECT * FROM document WHERE slug = ? AND id_lang = ? AND is_deleted = 0", [req.query.slug, req.query.id_lang]);
-		res.send(rows);
+		res.send(await filterRows(rows, req.user, "document"));
 	} catch (e) {
 		throw e;
 	}
@@ -67,6 +69,8 @@ router.get("/readFile", async (req, res) => {
 	res.setHeader("Access-Control-Expose-Headers", "Date, Content-Length, Content-Range");
 
 	try {
+		// Ficheiro de um documento de outro país: recusado (mesma regra da lista)
+		if (!(await canOpenFile(req.user, fileName))) return fail(403, "You do not have access to this file");
 		const localFile = path.join(MEDIA_DIR, fileName);
 		if (fs.existsSync(localFile)) {
 			// sendFile trata do Range, do ETag e do 304; o Content-Type vem da extensão (.pdf)
