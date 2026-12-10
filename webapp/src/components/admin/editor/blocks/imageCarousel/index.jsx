@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Switch } from "antd";
 import { useTranslation } from "react-i18next";
 import { RxChevronLeft, RxChevronRight } from "react-icons/rx";
 import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
@@ -199,16 +198,14 @@ function Carousel({ images, alignItems, justifyContent, maxWidth }) {
                 {activeIndex + 1} / {slides.length}
               </span>
             )}
-            <label className="bial-carousel-fullscreen">
+            <button
+              type="button"
+              className="bial-carousel-fullscreen"
+              aria-pressed={isFullscreen}
+              onClick={() => toggleFullscreen(!isFullscreen)}>
               {isFullscreen ? <MdFullscreenExit /> : <MdFullscreen />}
-              <span>{t("Fullscreen")}</span>
-              <Switch
-                size="small"
-                aria-label={t("Fullscreen")}
-                checked={isFullscreen}
-                onChange={toggleFullscreen}
-              />
-            </label>
+              <span>{isFullscreen ? t("Exit fullscreen") : t("Fullscreen")}</span>
+            </button>
             {slides.length > 1 ? (
               <button
                 type="button"

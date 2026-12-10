@@ -198,6 +198,13 @@
   color: #163986;
   cursor: pointer;
   user-select: none;
+  /* Botão em destaque (antes era um interruptor pequeno que passava despercebido em mobile) */
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #163986;
+  border-radius: 999px;
+  background: #e6f8fb;
+  font-family: inherit;
 }
 
 .bial-carousel-fullscreen svg {
@@ -273,6 +280,10 @@
 }
 
 .bial-carousel.is-fullscreen .bial-carousel-fullscreen {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.5);
+  min-height: 28px;
+  padding: 0 10px;
   color: #ffffff;
   font-size: 12px;
   gap: 6px;
@@ -282,7 +293,7 @@
   font-size: 16px;
 }
 
-/* Em ecrãs pequenos, no ecrã inteiro, só o ícone e o switch (sem texto) */
+/* Em ecrãs pequenos, no ecrã inteiro, só o ícone (sem texto) */
 @media (max-width: 1024px) {
   .bial-carousel.is-fullscreen .bial-carousel-fullscreen span {
     display: none;
