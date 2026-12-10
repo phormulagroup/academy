@@ -313,7 +313,7 @@ export default function User() {
           { title: t("Role"), dataIndex: "role_name", key: "role_name", sorter: true, sortOrder: sortOrderOf("role_name") },
           { title: t("Status"), dataIndex: "status", key: "status_tag", sorter: true, sortOrder: sortOrderOf("status"), render: (_, record) => record.status_tag },
           { title: t("Activity"), dataIndex: "is_deleted", key: "is_deleted", sorter: true, sortOrder: sortOrderOf("is_deleted"), render: (_, record) => record.activity_tag },
-          { title: "", dataIndex: "actions", key: "actions", render: (_, record) => record.actions },
+          { title: "", dataIndex: "actions", key: "actions", fixed: "right", render: (_, record) => record.actions },
         ]}
       />
     </div>

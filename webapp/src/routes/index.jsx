@@ -6,6 +6,15 @@ import {
 	useRoutes,
 } from "react-router-dom";
 import { ConfigProvider } from "antd";
+import dayjs from "dayjs";
+import "dayjs/locale/pt";
+import "dayjs/locale/es";
+import "dayjs/locale/fr";
+import enUS from "antd/locale/en_US";
+import ptPT from "antd/locale/pt_PT";
+import esES from "antd/locale/es_ES";
+import frFR from "antd/locale/fr_FR";
+import { useTranslation } from "react-i18next";
 import { Context } from "../utils/context";
 import { useContext } from "react";
 
@@ -21,7 +30,13 @@ import IdleLockModal from "../components/idleLockModal";
 import i18n from "../utils/i18n";
 import I18nextBrowserLanguageDetector from "i18next-browser-languagedetector";
 
+// Calendários e textos dos componentes antd no idioma do site (o backoffice define o seu próprio locale)
+const ANTD_LOCALES = { en: enUS, pt: ptPT, es: esES, fr: frFR };
+
 export default function AppRoutes() {
+	const { i18n: i18nHook } = useTranslation();
+	const siteLang = (i18nHook.resolvedLanguage || i18nHook.language || "en").slice(0, 2);
+	dayjs.locale(siteLang);
 	const { isLoggedIn, isLoading, isLoadingLanguage, user, languages, isStaff, isStaffKnown } =
 		useContext(Context);
 	const { lang } = useParams();
@@ -107,6 +122,7 @@ export default function AppRoutes() {
 
 	return (
 		<ConfigProvider
+			locale={ANTD_LOCALES[siteLang] ?? enUS}
 			// Todos os <Spin> da app (e o loading das tabelas, botões de cartão...) usam o spinner da Bial; a escala vem do tamanho do Spin (em)
 			spin={{ indicator: <BialSpin size="1.6em" label="" /> }}
 			theme={{

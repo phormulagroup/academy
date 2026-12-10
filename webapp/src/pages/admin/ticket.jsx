@@ -230,6 +230,7 @@ export default function AdminTicket() {
           {
             title: "",
             key: "actions",
+            fixed: "right",
             width: "80px",
             render: (_, row) => <RowActions items={[{ label: t("View ticket"), key: `${row.id}-view`, icon: <IoEyeOutline />, onClick: () => openDetails(row.id) }]} />,
           },

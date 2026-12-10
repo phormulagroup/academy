@@ -392,6 +392,7 @@ export default function Course() {
             title: "",
             dataIndex: "actions",
             key: "actions",
+            fixed: "right",
           },
         ].filter(Boolean)}
       />

@@ -5,7 +5,7 @@ import "../components/app/courseLoading.css";
 // sobre o azul claro que a Bial usa como fundo no resto do site.
 const Loading = () => {
   return (
-    <div className="app-loader flex min-h-screen w-full flex-col items-center justify-center px-6" role="status" aria-live="polite">
+    <div className="app-loader flex overflow-hidden min-h-screen w-full flex-col items-center justify-center px-6" role="status" aria-live="polite">
       {/* multiply: o fundo branco do Lottie funde-se com o azul claro da página, mantendo as cores do logótipo */}
       <div className="mb-6 w-[600px] max-w-full" style={{ mixBlendMode: "multiply" }}>
         <LottieAnim />

@@ -12,7 +12,7 @@ const { avatarFileName } = require("../utils/avatar");
 
 var router = express.Router();
 // Limite à cabeça: o tamanho máximo de cada destino (avatar, imagens, multimédia) valida-se em utils/fileTypes.js
-router.use(fileUpload({ limits: { fileSize: 100 * 1024 * 1024 }, abortOnLimit: true, responseOnLimit: JSON.stringify({ message: "File too large." }) }));
+router.use(fileUpload({ defParamCharset: "utf8", limits: { fileSize: 100 * 1024 * 1024 }, abortOnLimit: true, responseOnLimit: JSON.stringify({ message: "File too large." }) }));
 
 var db = require("../utils/database");
 const { requirePermission, hasPermission, denied } = require("../utils/permissions");

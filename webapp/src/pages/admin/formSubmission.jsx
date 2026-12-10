@@ -136,7 +136,7 @@ export default function FormSubmission() {
         dataSource={filterRows(tableData)}
         loading={isLoading}
         tableLayout="fixed"
-        scroll={{ x: 1100 }}
+        scroll={{ x: 1300 }}
         // A linha toda abre os detalhes (mensagem completa e dados de quem enviou)
         onRow={(record) => ({ className: `cursor-pointer ${record.full_data.is_read === 0 ? "font-semibold" : ""}`, onClick: () => navigate(`/admin/answers/${record.id}`) })}
         columns={[
@@ -146,29 +146,29 @@ export default function FormSubmission() {
             key: "subject",
             sort: true,
             sortType: "text",
-            width: "18%",
+            width: 200,
             ellipsis: true,
-            render: (subject) => subject || <span className="text-[#B0B3BD]">{t("No subject")}</span>,
+            render: (subject) => (subject ? t(subject) : <span className="text-[#B0B3BD]">{t("No subject")}</span>),
           },
           {
             title: t("Name"),
             dataIndex: "name",
             key: "name",
-            width: "13%",
+            width: 150,
             ellipsis: true,
           },
           {
             title: t("E-mail"),
             dataIndex: "email",
             key: "email",
-            width: "18%",
+            width: 200,
             ellipsis: true,
           },
           {
             title: t("Message"),
             dataIndex: "message",
             key: "message",
-            width: "22%",
+            width: 280,
           },
           ...(data.some((r) => "is_read" in r) ? [{ title: t("Read status"), dataIndex: "read_status", key: "read_status", width: 110 }] : []),
           ...(data.some((r) => "replies_sent" in r) ? [{ title: t("Status"), dataIndex: "reply_status", key: "reply_status", width: 150 }] : []),

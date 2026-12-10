@@ -1505,9 +1505,7 @@ const Learning = () => {
                         <RiMenuFold4Line className="w-7 h-7" />
                       )}
                       <span>
-                        {collapsed
-                          ? t("Show course menu")
-                          : t("Hide course menu")}
+                        {t("Show course menu")}
                       </span>
                       <Switch
                         checked={!collapsed}

@@ -41,6 +41,10 @@ export default function LanguageSelector({
       placement={placement}>
       {children || (
       <div
+        role="button"
+        tabIndex={0}
+        aria-haspopup="menu"
+        aria-label={selectedLanguage?.name}
         className={`flex justify-center items-center cursor-pointer border border-[#163986] bg-[#E6F8FB] leading-1 p-2 rounded-full ${className}`}>
         <div
           className="w-5 h-5 rounded-full bg-cover bg-center mr-2"

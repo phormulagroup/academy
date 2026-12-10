@@ -1,6 +1,7 @@
 import React, { useContext, useMemo, useState } from "react";
 import { LogoutOutlined, MenuOutlined } from "@ant-design/icons";
 import { Button, Drawer, Dropdown, Layout } from "antd";
+import { Helmet } from "react-helmet";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import logo from "../assets/BIAL-Regional-Academy.png";
 
@@ -134,6 +135,8 @@ const Main = () => {
 
   // Section of the current URL (/:lang/:section/...), independent of the language prefix
   const currentSection = location.pathname.split("/")[2] || "";
+  const SECTION_TITLES = { courses: "Courses", result: "Results", documents: "Documents", downloads: "Downloads", faqs: "FAQs", notifications: "Notifications", tickets: "Support tickets", contact: "Contact Form", account: "My account" };
+  const pageTitle = SECTION_TITLES[currentSection];
 
   const isActiveItem = (item) =>
     item.section === currentSection ||
@@ -165,6 +168,11 @@ const Main = () => {
   return (
     <>
       <Layout className="h-auto! min-h-screen!">
+        {pageTitle && (
+          <Helmet>
+            <title>{t(pageTitle)} | BIAL Regional Academy</title>
+          </Helmet>
+        )}
         <Logout
           open={isOpenLogout}
           close={() => setIsOpenLogout(false)}
@@ -351,6 +359,7 @@ const Main = () => {
                     languages={languages}
                     selectedLanguage={selectedLanguage}
                     onSelect={(item) => changeLanguage(item.code)}
+                    keyboardSelect
                     className="mr-4"
                   />
                 )}
@@ -514,11 +523,16 @@ const Main = () => {
                     languages={languages}
                     selectedLanguage={selectedLanguage}
                     onSelect={(item) => changeLanguage(item.code)}
+                    keyboardSelect
                     className="mr-4"
                   />
                 )}
                 <MenuOutlined
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t("Menu")}
                   onClick={() => setIsOpenDrawerMenu(true)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setIsOpenDrawerMenu(true)}
                   style={{ color: "#163986" }}
                 />
               </div>
@@ -593,7 +607,6 @@ const Main = () => {
                     {t("Contact Form")}
                   </p>
                 </Link>
-                <p className="hidden sm:block text-white/70 text-[12px]">|</p>
                 <Link
                   to={`https://www.bial.com/en/terms-and-conditions`}
                   target="_blank">
@@ -601,7 +614,6 @@ const Main = () => {
                     {t("Terms and conditions")}
                   </p>
                 </Link>
-                <p className="hidden sm:block text-white/70 text-[12px]">|</p>
                 <Link
                   to={"https://www.bial.com/en/privacy-policy"}
                   target="_blank">

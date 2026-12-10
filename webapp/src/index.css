@@ -270,6 +270,12 @@ textarea::placeholder,
   opacity: 1;
 }
 
+/* Campos de data: texto à esquerda como os outros campos (em páginas centradas herdavam o centro) */
+.ant-picker-input > input {
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
 .page-frame {
   width: 100%;
   max-width: 1536px;

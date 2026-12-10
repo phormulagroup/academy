@@ -69,6 +69,13 @@ const ContextProvider = ({ children }) => {
 	const toastApi = useMemo(() => createToastApi(notificationApi), [notificationApi]);
 	toastRef.current = toastApi;
 
+	// Os avisos ficam no idioma em que nasceram: ao mudar de idioma fecham-se
+	useEffect(() => {
+		const close = () => notificationApi.destroy();
+		i18n.on("languageChanged", close);
+		return () => i18n.off("languageChanged", close);
+	}, [notificationApi]);
+
 	const navigate = useNavigate();
 
 	// Idiomas, traduções e texto da página inicial (utils/useLanguages.js)

@@ -379,7 +379,7 @@ const Main = () => {
         <Layout>
           {windowDimension.width > 1080 ? (
             <Sider
-              width={250}
+              width={270}
               collapsedWidth={80}
               collapsed={isSiderCollapsed}
               trigger={null}
@@ -641,7 +641,10 @@ const Main = () => {
           <Layout>
             {/* Em desktop não há cabeçalho (tudo vive no menu lateral); em mobile fica o idioma e o botão do menu */}
             {windowDimension.width <= 1080 && (
-              <Header className="bg-white! shadow-[0px_4px_16px_#A7AFB754] flex justify-end items-center">
+              <Header className="bg-white! shadow-[0px_4px_16px_#A7AFB754] flex justify-between items-center">
+                <Link to="/admin/" aria-label="Bial Academy">
+                  <img src={logoColor} alt="" className="max-h-9 w-auto" />
+                </Link>
                 <div className="flex items-center">
                   <LanguageSelector
                     languages={languages}
@@ -650,7 +653,11 @@ const Main = () => {
                     className="mr-4"
                   />
                   <MenuOutlined
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t("Menu")}
                     onClick={() => setIsOpenDrawerMenu(true)}
+                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setIsOpenDrawerMenu(true)}
                     style={{ color: "#163986" }}
                   />
                 </div>

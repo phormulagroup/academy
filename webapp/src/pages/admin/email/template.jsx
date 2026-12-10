@@ -141,6 +141,7 @@ export default function Template() {
           {
             title: "",
             key: "actions",
+            fixed: "right",
             width: 64,
             render: (_, row) => (
               // stopPropagation: a linha toda abre os detalhes ao clicar (ver onRow)

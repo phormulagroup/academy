@@ -46,7 +46,10 @@ app.use(compression());
 // Limitação de taxa
 const limiter = rateLimit({
 	windowMs: 1 * 60 * 1000,
-	max: 600,
+	// Cada página faz dezenas de pedidos (línguas, sessão, notificações, imagens): 600 acabava ao fim de ~20 carregamentos
+	max: Number(process.env.RATE_LIMIT_MAX) || 3000,
+	// O ping do webapp ao /health não pode ser limitado: um 429 ali passava por "servidor em manutenção"
+	skip: (req) => req.path === `${prefix}/health`,
 	// O IP de cada pessoa (utils/clientIp.js): nunca de um cabeçalho que o cliente possa forjar, e em IPv6 pelo bloco /64
 	keyGenerator: (req) => ipKey(req),
 	validate: { xForwardedForHeader: false },

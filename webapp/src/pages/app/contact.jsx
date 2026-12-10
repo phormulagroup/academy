@@ -97,7 +97,7 @@ export default function Contact() {
           <Form.Item
             name="subject"
             label={t("Subject")}
-            className="col-span-3 md:col-span-1"
+            className="md:col-span-1"
             rules={[requiredSelectRule]}
             required>
             <Select
@@ -130,7 +130,7 @@ export default function Contact() {
           <Form.Item
             name="name"
             label={t("Name")}
-            className="col-span-3 md:col-span-1"
+            className="md:col-span-1"
             rules={[requiredRule]}
             required>
             <Input size="large" placeholder={t("Your name")} />
@@ -138,7 +138,7 @@ export default function Contact() {
           <Form.Item
             name="email"
             label={t("E-mail")}
-            className="col-span-3 md:col-span-1"
+            className="md:col-span-1"
             {...emailFieldProps}
             rules={[requiredRule, emailRule]}
             required>

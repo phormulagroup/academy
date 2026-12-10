@@ -34,7 +34,8 @@ async function get(path) {
 async function ping() {
   const health = await get("/health");
   if (!health) return false;
-  if (health.ok) return true;
+  // 429 = o servidor responde, só está a limitar pedidos: não é "em baixo"
+  if (health.ok || health.status === 429) return true;
   if (health.status === 404) {
     const root = await get("/");
     return !!root && root.ok;
