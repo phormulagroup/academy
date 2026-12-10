@@ -60,7 +60,7 @@ function TranslationsCell({ row, t }) {
     <div className="min-w-40">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">{count}</span>
-        {lang.is_default === 1 ? <span className="text-[12px] text-[#8A8D98]">{t("Base language")}</span> : missing > 0 ? <span className="text-[12px] text-[#E67E00]">{t("{{count}} missing", { count: missing })}</span> : <span className="text-[12px] text-[#2F8351]">{t("Complete")}</span>}
+        {lang.is_default === 1 ? <span className="text-[12px] text-[#8A8D98]">{t("Base language")}</span> : missing > 0 ? <span className="text-[12px] text-[#E67E00]">{t("{{count}} missing", { count: missing })}</span> : <span className="text-[12px] text-[#2F8351]">{t("Completed")}</span>}
       </div>
       <Progress percent={percent} showInfo={false} size="small" strokeColor={missing > 0 && lang.is_default !== 1 ? "#E67E00" : "#00B9D6"} />
     </div>
