@@ -8,6 +8,7 @@ import i18n from "../../utils/i18n";
 import { Helmet } from "react-helmet";
 import LottieAnim from "../../components/lottieAnimations";
 
+import emergingMarket from "../../assets/Emerging-Markets.svg";
 import { sanitizeHtml } from "../../utils/sanitizeHtml";
 
 export default function Main() {
@@ -75,6 +76,14 @@ export default function Main() {
                     {t("Register")}
                   </Button>
                 </Link>
+              </div>
+            )}
+            {Object.keys(user || {}).length > 0 && (
+              <div className="flex justify-start items-center w-full">
+                <img
+                  src={emergingMarket}
+                  className="max-w-32 sm:max-w-40 lg:max-w-50"
+                />
               </div>
             )}
           </div>
