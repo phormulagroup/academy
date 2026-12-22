@@ -39,7 +39,10 @@ export default function useLanguages() {
       const res = await axios.get(endpoints.personalization.readByLang, {
         params: { id_lang: auxLanguage.id },
       });
-      setPersonalization(res.data.filter((s) => s.name === "homepage_text")[0] ?? {});
+      const home = res.data.find((s) => s.name === "homepage_text") ?? {};
+      // "Sobre nós" da zona privada: texto próprio (about_private); sem ele, usa o público
+      const priv = res.data.find((s) => s.name === "about_private");
+      setPersonalization(priv ? { ...home, private_json: priv.json } : home);
     } catch (err) {
       console.log(err);
     }

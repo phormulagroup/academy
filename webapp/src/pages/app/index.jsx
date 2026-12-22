@@ -17,10 +17,9 @@ export default function Main() {
   // A animação só aparece enquanto corre; no fim é removida (não fica espaço vazio em mobile)
 
   useEffect(() => {
-    if (personalization?.json) {
-      setData(JSON.parse(personalization.json));
-    } else setData({});
-  }, [personalization]);
+    const json = (Object.keys(user || {}).length > 0 && personalization?.private_json) || personalization?.json;
+    setData(json ? JSON.parse(json) : {});
+  }, [personalization, user]);
 
   return (
     <div className="page-frame py-6 flex-1 flex items-center">
