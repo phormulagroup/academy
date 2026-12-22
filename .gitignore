@@ -7,3 +7,6 @@ server/database/backups/
 # Capturas de ecrã de revisão (não vão para o git)
 docs/screenshots/
 docs/*.png
+
+# Exports com dados pessoais de utilizadores (nunca vão para o git)
+exports/
